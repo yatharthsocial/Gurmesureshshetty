@@ -91,6 +91,11 @@ const fundsCardImages = [
   animalHusbandryImg, // 9: Animal Husbandry & Other Departments
 ]
 
+// Single source of truth for the contact number — the footer's tel: link is
+// derived from this so the dialed number can never drift from the displayed one.
+const CONTACT_PHONE_DIGITS = '+919008912333'
+const CONTACT_PHONE_DISPLAY = '+91 90089 12333'
+
 // Canonical (Kannada) values — always what gets stored/sent, regardless of display language
 const PANCHAYATS_KN = [
   'ಕೋಟೆ',
@@ -360,8 +365,6 @@ const content = {
       interviewLabel: 'ಸಂದರ್ಶನ',
       socialLabel: 'ಇನ್‌ಸ್ಟಾಗ್ರಾಂ ಪೋಸ್ಟ್',
       linkLabel: 'ಪೂರ್ಣ ವರದಿ ನೋಡಿ',
-      prevLabel: 'ಹಿಂದಿನದು',
-      nextLabel: 'ಮುಂದಿನದು',
       items: [
         {
           type: 'interview',
@@ -397,13 +400,21 @@ const content = {
           link: 'https://www.youtube.com/watch?v=xElp9HVfgXk',
           image: 'https://img.youtube.com/vi/xElp9HVfgXk/hqdefault.jpg',
         },
+        {
+          type: 'interview',
+          title: 'Kapu MLA Gurme Suresh Shetty Speech | Karkala BJP Protest',
+          source: 'Times of Karkala Digital',
+          date: '',
+          link: 'https://youtu.be/aCTClVIDwvA',
+          image: 'https://img.youtube.com/vi/aCTClVIDwvA/hqdefault.jpg',
+        },
       ],
     },
     footer: {
       tagline: 'ಕಾಪುವಿನ ಸೇವೆಗೆ ಸಮರ್ಪಿತ.',
       quickLinks: 'ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು',
       contact: 'ಸಂಪರ್ಕಿಸಿ',
-      phone: '+91 XXXXX XXXXX',
+      phone: CONTACT_PHONE_DISPLAY,
       email: 'info@gurmesureshshetty.in',
       address: 'ಕಾಪು, ಕರ್ನಾಟಕ',
       copyright: (year) => `© ${year} ಗುರ್ಮೆ ಸುರೇಶ್ ಶೆಟ್ಟಿ. ಎಲ್ಲಾ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ.`,
@@ -627,8 +638,6 @@ const content = {
       interviewLabel: 'Interview',
       socialLabel: 'Instagram Post',
       linkLabel: 'View Full Story',
-      prevLabel: 'Previous',
-      nextLabel: 'Next',
       items: [
         {
           type: 'interview',
@@ -665,13 +674,21 @@ const content = {
           link: 'https://www.youtube.com/watch?v=xElp9HVfgXk',
           image: 'https://img.youtube.com/vi/xElp9HVfgXk/hqdefault.jpg',
         },
+        {
+          type: 'interview',
+          title: 'Kapu MLA Gurme Suresh Shetty Speech | Karkala BJP Protest',
+          source: 'Times of Karkala Digital',
+          date: '',
+          link: 'https://youtu.be/aCTClVIDwvA',
+          image: 'https://img.youtube.com/vi/aCTClVIDwvA/hqdefault.jpg',
+        },
       ],
     },
     footer: {
       tagline: 'Dedicated to serving Kaup.',
       quickLinks: 'Quick Links',
       contact: 'Contact',
-      phone: '+91 XXXXX XXXXX',
+      phone: CONTACT_PHONE_DISPLAY,
       email: 'info@gurmesureshshetty.in',
       address: 'Kaup, Karnataka',
       copyright: (year) => `© ${year} Gurme Suresh Shetty. All rights reserved.`,
@@ -1017,21 +1034,31 @@ function App() {
 
   const newsTrackRef = useRef(null)
 
-  const scrollNews = (direction) => {
+  // Continuous right-to-left auto-loop, same technique as the gallery marquee:
+  // the item list is rendered twice, and once the track has scrolled past one
+  // full set's width, it snaps back by that same width — invisibly, since the
+  // duplicate set carries on identically — creating a seamless infinite loop.
+  useEffect(() => {
     const track = newsTrackRef.current
     if (!track) return
-    const card = track.querySelector('.news-card')
-    const amount = card ? card.getBoundingClientRect().width + 24 : track.clientWidth * 0.8
-    const maxScroll = track.scrollWidth - track.clientWidth
 
-    if (direction > 0 && track.scrollLeft >= maxScroll - 4) {
-      track.scrollTo({ left: 0, behavior: 'smooth' })
-    } else if (direction < 0 && track.scrollLeft <= 4) {
-      track.scrollTo({ left: maxScroll, behavior: 'smooth' })
-    } else {
-      track.scrollBy({ left: direction * amount, behavior: 'smooth' })
+    let x = 0
+    let raf
+    const speed = 0.4
+
+    const tick = () => {
+      x -= speed
+      const setWidth = track.scrollWidth / 2
+      if (setWidth > 0 && Math.abs(x) >= setWidth) {
+        x += setWidth
+      }
+      track.style.transform = `translateX(${x}px)`
+      raf = requestAnimationFrame(tick)
     }
-  }
+
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   return (
     <>
@@ -1336,7 +1363,7 @@ function App() {
 
         <div className="news-slider">
           <div className="news-track" ref={newsTrackRef}>
-            {t.news.items.map((n, i) => (
+            {[...t.news.items, ...t.news.items].map((n, i) => (
               <a
                 className="news-card"
                 href={n.link}
@@ -1383,43 +1410,6 @@ function App() {
                 </div>
               </a>
             ))}
-          </div>
-
-          <div className="news-slider-controls">
-            <button
-              type="button"
-              className="news-slider-arrow news-slider-arrow-prev"
-              aria-label={t.news.prevLabel}
-              onClick={() => scrollNews(-1)}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m15 6-6 6 6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="news-slider-arrow news-slider-arrow-next"
-              aria-label={t.news.nextLabel}
-              onClick={() => scrollNews(1)}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
           </div>
         </div>
       </section>
@@ -1527,7 +1517,7 @@ function App() {
                 >
                   <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />
                 </svg>
-                <span>{t.footer.phone}</span>
+                <a href={`tel:${CONTACT_PHONE_DIGITS}`}>{t.footer.phone}</a>
               </li>
               <li>
                 <svg

@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "gurmesureshshetty.vercel.app" }],
+      "destination": "https://www.gurmesureshshetty.in/$1",
+      "permanent": true
+    }
+  ]
+}
